@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printer Variables</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #1e1e1e;
+            color: #e0e0e0;
+            line-height: 1.5;
+        }
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: #1e1e1e;
+            padding: 24px 24px 0 24px;
+            border-bottom: 1px solid #333;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            color: #ffffff;
+        }
+        .toolbar {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        #search {
+            flex: 1;
+            min-width: 200px;
+            padding: 8px 12px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #2a2a2a;
+            color: #e0e0e0;
+            font-size: 0.9rem;
+        }
+        #search:focus { outline: none; border-color: #2196F3; }
+        button {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            background: #2196F3;
+            color: #fff;
+            font-weight: 500;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        button:hover { background: #42A5F5; }
+        button.secondary {
+            background: #444;
+            color: #e0e0e0;
+        }
+        button.secondary:hover { background: #555; }
+        button.danger {
+            background: #c62828;
+            color: #fff;
+        }
+        button.danger:hover { background: #e53935; }
+        #status {
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+        .filters {
+            display: flex;
+            gap: 14px;
+            padding: 8px 0 12px 0;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filters label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            color: #bbb;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .filters label:hover { color: #e0e0e0; }
+        .filters input[type="checkbox"] {
+            accent-color: #2196F3;
+            width: 13px;
+            height: 13px;
+        }
+        .table-wrap {
+            padding: 0 24px 24px 24px;
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        th {
+            background: #2a2a2a;
+            padding: 8px 12px;
+            text-align: left;
+            font-weight: 500;
+            border-bottom: 2px solid #444;
+            white-space: nowrap;
+        }
+        td {
+            padding: 6px 12px;
+            border-bottom: 1px solid #333;
+            vertical-align: middle;
+            height: 36px;
+        }
+        tr:hover { background: #2a2a2a; }
+        tr:nth-child(even) { background: #252525; }
+        tr:nth-child(even):hover { background: #2a2a2a; }
+        .col-path {
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            color: #9cdcfe;
+            white-space: nowrap;
+        }
+        .col-type {
+            white-space: nowrap;
+            color: #aaa;
+            min-width: 60px;
+        }
+        .col-value {
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            word-break: break-all;
+            max-width: 600px;
+            position: relative;
+        }
+        .col-actions {
+            white-space: nowrap;
+            min-width: 40px;
+        }
+        .type-int, .type-float { color: #b5cea8; }
+        .type-bool { color: #569cd6; }
+        .type-string { color: #ce9178; }
+        .type-json { color: #d4d4d4; }
+        .type-null { color: #808080; }
+        .editable { cursor: pointer; }
+        .editable:hover { background: #333; border-radius: 3px; }
+        .edit-indicator {
+            display: inline-block;
+            margin-left: 6px;
+            font-size: 1rem;
+            color: #2196F3;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .editable:hover .edit-indicator { opacity: 1; }
+        .truncated { cursor: pointer; }
+        .expand-btn {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 6px;
+            font-size: 0.7rem;
+            background: #444;
+            color: #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+            border: none;
+        }
+        .expand-btn:hover { background: #555; }
+        .reset-btn {
+            padding: 2px 8px;
+            font-size: 0.75rem;
+            background: #555;
+            color: #42A5F5;
+            border: 1px solid #666;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .reset-btn:hover { background: #666; border-color: #2196F3; }
+        .inline-edit {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+        .inline-edit input {
+            flex: 1;
+            padding: 2px 6px;
+            border: 1px solid #2196F3;
+            border-radius: 3px;
+            background: #2a2a2a;
+            color: #e0e0e0;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.85rem;
+            height: 24px;
+            box-sizing: border-box;
+        }
+        .inline-edit button {
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            height: 24px;
+            box-sizing: border-box;
+        }
+        .inline-edit input:focus { outline: none; }
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-overlay.visible { display: flex; }
+        .modal {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 900px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #444;
+        }
+        .modal-header h3 {
+            font-size: 0.9rem;
+            color: #9cdcfe;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            word-break: break-all;
+        }
+        .modal-body {
+            flex: 1;
+            padding: 16px;
+            overflow: auto;
+        }
+        .modal-body textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 12px;
+            border: 1px solid #444;
+            border-radius: 4px;
+            background: #1e1e1e;
+            color: #e0e0e0;
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.85rem;
+            resize: vertical;
+        }
+        .modal-body textarea:focus { outline: none; border-color: #2196F3; }
+        .modal-body textarea[readonly] { color: #aaa; border-color: #333; }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            padding: 12px 16px;
+            border-top: 1px solid #444;
+        }
+        /* Confirm dialog */
+        .confirm-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.7);
+            z-index: 150;
+            justify-content: center;
+            align-items: center;
+        }
+        .confirm-overlay.visible { display: flex; }
+        .confirm-dialog {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 550px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            padding: 20px;
+        }
+        .confirm-dialog h3 {
+            font-size: 1rem;
+            color: #ffffff;
+            margin-bottom: 16px;
+        }
+        .confirm-dialog .confirm-row {
+            margin-bottom: 12px;
+        }
+        .confirm-dialog .confirm-label {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+        .confirm-dialog .confirm-value {
+            font-family: 'Fira Code', 'Cascadia Code', monospace;
+            font-size: 0.82rem;
+            background: #1e1e1e;
+            border: 1px solid #333;
+            border-radius: 4px;
+            padding: 8px 10px;
+            word-break: break-all;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        .confirm-dialog .confirm-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            padding: 10px 16px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            z-index: 200;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .toast.visible { opacity: 1; }
+        .toast.success { background: #2e7d32; color: #fff; }
+        .toast.error { background: #c62828; color: #fff; }
+
+        /* Light theme overrides */
+        html.theme--light body { background: #ffffff; color: #212121; }
+        html.theme--light .sticky-header { background: #ffffff; border-bottom-color: #e0e0e0; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        html.theme--light h1 { color: #212121; }
+        html.theme--light #search { background: #f5f5f5; border-color: #ccc; color: #212121; }
+        html.theme--light #search:focus { border-color: #2196F3; }
+        html.theme--light #status { color: #666; }
+        html.theme--light .filters label { color: #555; }
+        html.theme--light .filters label:hover { color: #212121; }
+        html.theme--light button.secondary { background: #e0e0e0; color: #333; }
+        html.theme--light button.secondary:hover { background: #d0d0d0; }
+        html.theme--light th { background: #f5f5f5; border-bottom-color: #ccc; }
+        html.theme--light td { border-bottom-color: #e0e0e0; }
+        html.theme--light tr:hover { background: #f5f5f5; }
+        html.theme--light tr:nth-child(even) { background: #fafafa; }
+        html.theme--light tr:nth-child(even):hover { background: #f5f5f5; }
+        html.theme--light .col-path { color: #0070c1; }
+        html.theme--light .col-type { color: #666; }
+        html.theme--light .type-int, html.theme--light .type-float { color: #098658; }
+        html.theme--light .type-bool { color: #0000ff; }
+        html.theme--light .type-string { color: #a31515; }
+        html.theme--light .type-json { color: #333; }
+        html.theme--light .type-null { color: #999; }
+        html.theme--light .editable:hover { background: #e8f0fe; }
+        html.theme--light .expand-btn { background: #e0e0e0; color: #555; }
+        html.theme--light .expand-btn:hover { background: #d0d0d0; }
+        html.theme--light .reset-btn { background: #e8e8e8; color: #1976D2; border-color: #ccc; }
+        html.theme--light .reset-btn:hover { background: #ddd; border-color: #2196F3; }
+        html.theme--light .inline-edit input { background: #f5f5f5; color: #212121; border-color: #2196F3; }
+        html.theme--light .modal { background: #ffffff; border-color: #ccc; }
+        html.theme--light .modal-header { border-bottom-color: #e0e0e0; }
+        html.theme--light .modal-header h3 { color: #0070c1; }
+        html.theme--light .modal-body textarea { background: #f5f5f5; color: #212121; border-color: #ccc; }
+        html.theme--light .modal-body textarea:focus { border-color: #2196F3; }
+        html.theme--light .modal-body textarea[readonly] { color: #666; border-color: #ddd; }
+        html.theme--light .modal-footer { border-top-color: #e0e0e0; }
+        html.theme--light .confirm-dialog { background: #ffffff; border-color: #ccc; }
+        html.theme--light .confirm-dialog h3 { color: #212121; }
+        html.theme--light .confirm-dialog .confirm-label { color: #666; }
+        html.theme--light .confirm-dialog .confirm-value { background: #f5f5f5; border-color: #ddd; }
+    </style>
+</head>
+<body>
+    <script>
+        // Detect parent (mainsail) theme and mirror it
+        (function() {
+            function applyTheme() {
+                try {
+                    const parentApp = window.parent.document.querySelector('.v-application');
+                    if (parentApp && parentApp.classList.contains('theme--light')) {
+                        document.documentElement.classList.add('theme--light');
+                        document.documentElement.classList.remove('theme--dark');
+                    } else {
+                        document.documentElement.classList.add('theme--dark');
+                        document.documentElement.classList.remove('theme--light');
+                    }
+                } catch(e) { /* cross-origin, stay dark */ }
+            }
+            applyTheme();
+            // Watch for theme changes in parent
+            try {
+                const parentApp = window.parent.document.querySelector('.v-application');
+                if (parentApp) {
+                    new MutationObserver(applyTheme).observe(parentApp, { attributes: true, attributeFilter: ['class'] });
+                }
+            } catch(e) {}
+        })();
+    </script>
+    <div class="sticky-header">
+        <h1>
+	    <svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="24" height="24" style="fill:currentColor;" viewBox="0 0 24 24"><path d="M938.607 859.592v-78.116c0-58.221 18.92-86.847 71.807-96.065 34.45-6.308 49.974-30.568 49.974-70.838 0-42.695-16.495-64.044-49.974-69.866-52.398-9.704-71.807-37.844-71.807-96.066v-77.63c0-126.632-61.133-180.973-188.252-180.973-14.07 0-26.685 1.455-36.389 4.851-27.655 8.249-39.784 27.17-39.784 49.004 0 24.745 11.159 39.785 33.962 46.093 5.337 1.455 11.16 2.425 17.467 3.396 55.796 5.822 77.63 29.111 77.63 94.126v98.977c0 69.867 44.636 111.592 127.117 120.81v15.527c-82.48 8.733-127.117 50.459-127.117 120.81v99.463c0 64.53-21.834 88.303-77.63 94.126-5.822.485-11.645 1.455-16.981 2.915-23.29 6.306-34.448 21.341-34.448 46.092 0 23.282 13.585 42.69 43.666 50.456 9.218 2.423 20.377 3.883 32.507 3.883 127.119 0 188.252-54.339 188.252-180.975m-625.286 0c0 126.636 60.648 180.975 187.766 180.975 12.615 0 23.29-1.46 32.507-3.883 30.567-7.766 44.152-27.174 44.152-50.456 0-24.75-11.644-39.786-34.933-46.092-4.852-1.46-10.674-2.43-16.982-2.915-55.796-5.823-77.629-29.596-77.629-94.126v-99.463c0-70.351-44.637-112.077-127.118-120.81v-15.526c82.481-9.219 127.118-50.944 127.118-120.811v-98.977c0-65.015 21.833-88.304 77.63-94.126 6.307-.97 12.13-1.94 17.466-3.396 23.29-6.308 34.448-21.348 34.448-46.093 0-21.833-12.614-40.755-39.785-49.004-10.189-3.396-22.319-4.851-36.874-4.851-127.118 0-187.766 54.34-187.766 180.973v77.63c0 58.222-19.893 86.362-72.292 96.066-33.478 5.822-49.49 27.17-49.49 69.866 0 40.27 15.526 64.53 49.49 70.838 53.37 9.218 72.292 37.844 72.292 96.065zM258.59-168.943C16.864-166.59-178.98 30.344-176.592 268.659l7.101 708.842c2.388 238.316 202.138 431.396 443.863 429.042l718.981-7.001c241.727-2.354 437.572-199.286 435.185-437.602l-7.102-708.842c-2.387-238.315-202.14-431.396-443.866-429.043Zm1.58 157.805 718.982-7.001c155.093-1.51 280.69 119.892 282.222 272.795l7.101 708.842c1.532 152.905-121.609 276.728-276.702 278.238l-718.98 7.001c-155.091 1.51-280.688-119.89-282.22-272.795L-16.529 267.1C-18.061 114.197 105.079-9.628 260.17-11.138" style="fill-rule:nonzero;stroke-width:.84417" transform="rotate(.566 -328.13 368.697)scale(.01387 .01407)"/></svg>
+	    Printer Variables
+	</h1>
+        <div class="toolbar">
+            <input type="text" id="search" placeholder="Filter by path (e.g. extruder, heater, gcode_macro)...">
+            <button id="refresh">Refresh</button>
+            <button class="secondary" id="reset-filters">Reset</button>
+            <span id="status"></span>
+        </div>
+        <div class="filters">
+            <label><input type="checkbox" id="filter-hidden" checked> Show hidden (_)</label>
+            <label><input type="checkbox" id="filter-macros" checked> Show gcode_macro</label>
+            <label><input type="checkbox" id="filter-leds" checked> Show LED effects</label>
+            <label><input type="checkbox" id="filter-mmu" checked> Show MMU internals</label>
+            <label><input type="checkbox" id="filter-sensors" checked> Show temperature sensors</label>
+            <label><input type="checkbox" id="filter-bedmesh" checked> Show bed_mesh profiles</label>
+            <label><input type="checkbox" id="filter-configfile" checked> Show configfile</label>
+            <label><input type="checkbox" id="filter-editable-only" checked> Editable only</label>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <colgroup>
+                <col id="col-path">
+                <col id="col-type">
+                <col id="col-value">
+                <col id="col-actions">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>Path</th>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+
+    <!-- Modal for expanding long values -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title"></h3>
+            </div>
+            <div class="modal-body">
+                <textarea id="modal-textarea"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary" id="modal-close">Close</button>
+                <button id="modal-save" style="display:none;">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm dialog for reset -->
+    <div class="confirm-overlay" id="confirm-overlay">
+        <div class="confirm-dialog">
+            <h3>Reset to Default?</h3>
+            <div class="confirm-row">
+                <div class="confirm-label">Variable</div>
+                <div class="confirm-value" id="confirm-path"></div>
+            </div>
+            <div class="confirm-row">
+                <div class="confirm-label">Current Value</div>
+                <div class="confirm-value" id="confirm-current"></div>
+            </div>
+            <div class="confirm-row">
+                <div class="confirm-label">Default Value</div>
+                <div class="confirm-value" id="confirm-default"></div>
+            </div>
+            <div class="confirm-footer">
+                <button class="secondary" id="confirm-cancel">Cancel</button>
+                <button class="danger" id="confirm-reset">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const tbodyEl = document.getElementById('tbody');
+        const searchEl = document.getElementById('search');
+        const statusEl = document.getElementById('status');
+        const refreshBtn = document.getElementById('refresh');
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalTitle = document.getElementById('modal-title');
+        const modalTextarea = document.getElementById('modal-textarea');
+        const modalClose = document.getElementById('modal-close');
+        const modalSave = document.getElementById('modal-save');
+        const confirmOverlay = document.getElementById('confirm-overlay');
+        const confirmPath = document.getElementById('confirm-path');
+        const confirmCurrent = document.getElementById('confirm-current');
+        const confirmDefault = document.getElementById('confirm-default');
+        const confirmCancel = document.getElementById('confirm-cancel');
+        const confirmReset = document.getElementById('confirm-reset');
+        const toastEl = document.getElementById('toast');
+
+        // Filter checkboxes
+        const filters = {
+            hidden:       document.getElementById('filter-hidden'),
+            macros:       document.getElementById('filter-macros'),
+            leds:         document.getElementById('filter-leds'),
+            mmu:          document.getElementById('filter-mmu'),
+            sensors:      document.getElementById('filter-sensors'),
+            bedmesh:      document.getElementById('filter-bedmesh'),
+            configfile:   document.getElementById('filter-configfile'),
+            editableOnly: document.getElementById('filter-editable-only'),
+        };
+
+        const STORAGE_KEY = 'mainsail-variables-filters';
+        const TRUNCATE_LEN = 100;
+
+        let allRows = [];
+        let configData = {};  // configfile.config data for defaults
+        let currentModalRow = null;
+        let currentResetRow = null;
+        let activeEditCell = null;  // Track the currently editing cell {td, row}
+
+        // --- Toast ---
+        function showToast(msg, type) {
+            toastEl.textContent = msg;
+            toastEl.className = 'toast visible ' + type;
+            clearTimeout(toastEl._timeout);
+            toastEl._timeout = setTimeout(() => { toastEl.className = 'toast'; }, 3000);
+        }
+
+        // --- Filter persistence ---
+        function loadFilterState() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (saved) {
+                    for (const [key, el] of Object.entries(filters)) {
+                        if (key in saved) el.checked = saved[key];
+                    }
+                }
+            } catch(e) {}
+        }
+
+        function saveFilterState() {
+            const state = {};
+            for (const [key, el] of Object.entries(filters)) {
+                state[key] = el.checked;
+            }
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        // --- Filter predicates ---
+        function isHiddenObject(path) {
+            const root = path.split('.')[0];
+            return root.startsWith('_');
+        }
+        function isGcodeMacro(path) {
+            return path.startsWith('gcode_macro ');
+        }
+        function isLedEffect(path) {
+            const lower = path.toLowerCase();
+            return lower.startsWith('led_effect ') ||
+                   lower.startsWith('_led_effect ') ||
+                   lower.startsWith('neopixel ') ||
+                   (lower.startsWith('unit0_mmu_') && lower.includes('leds'));
+        }
+        function isMmuInternal(path) {
+            const root = path.split('.')[0];
+            return root.startsWith('gcode_macro _MMU_') ||
+                   root.startsWith('gcode_macro MMU__') ||
+                   root === 'mmu_machine' ||
+                   root.startsWith('mmu_encoder') ||
+                   root.startsWith('mmu_servo') ||
+                   root.startsWith('_led_effect mmu_') ||
+                   root.startsWith('_led_effect unit0_mmu_') ||
+                   root.startsWith('unit0_mmu_');
+        }
+        function isTemperatureSensor(path) {
+            const root = path.split('.')[0];
+            return root.startsWith('temperature_sensor ') ||
+                   root.startsWith('temperature_host ');
+        }
+        function isBedMeshProfile(path) {
+            return path.startsWith('bed_mesh.profiles');
+        }
+        function isConfigfile(path) {
+            return path.startsWith('configfile.');
+        }
+
+        function shouldHide(row) {
+            if (filters.editableOnly.checked && !getEditInfo(row)) return true;
+            if (!filters.hidden.checked && isHiddenObject(row.path)) return true;
+            if (!filters.macros.checked && isGcodeMacro(row.path)) return true;
+            if (!filters.leds.checked && isLedEffect(row.path)) return true;
+            if (!filters.mmu.checked && isMmuInternal(row.path)) return true;
+            if (!filters.sensors.checked && isTemperatureSensor(row.path)) return true;
+            if (!filters.bedmesh.checked && isBedMeshProfile(row.path)) return true;
+            if (!filters.configfile.checked && isConfigfile(row.path)) return true;
+            return false;
+        }
+
+        // --- Editability detection ---
+        function getEditInfo(row) {
+            const macroMatch = row.path.match(/^gcode_macro ([^.]+)\.(.+)$/);
+            if (macroMatch) {
+                return { type: 'gcode_variable', macro: macroMatch[1], variable: macroMatch[2] };
+            }
+            const saveMatch = row.path.match(/^save_variables\.variables\.(.+)$/);
+            if (saveMatch) {
+                return { type: 'save_variable', variable: saveMatch[1] };
+            }
+            return null;
+        }
+
+        // --- Default value lookup ---
+        function getDefaultValue(row) {
+            // Only gcode_macro variables have defaults in configfile
+            const macroMatch = row.path.match(/^gcode_macro ([^.]+)\.(.+)$/);
+            if (!macroMatch) return undefined;
+
+            const macroName = macroMatch[1];
+            const varName = macroMatch[2];
+            const configKey = 'gcode_macro ' + macroName;
+            const configSection = configData[configKey];
+            if (!configSection) return undefined;
+
+            // In configfile.config, variables are stored as "variable_<name>"
+            const configVarKey = 'variable_' + varName;
+            if (configVarKey in configSection) {
+                return configSection[configVarKey];
+            }
+            return undefined;
+        }
+
+        function hasNonDefaultValue(row) {
+            const defaultVal = getDefaultValue(row);
+            if (defaultVal === undefined) return false;
+            // Compare the raw runtime value against the parsed config default
+            const parsedDefault = parsePythonValue(String(defaultVal));
+            return !deepEqual(row.rawValue, parsedDefault);
+        }
+
+        // Parse a value that might be Python-style or JSON-style into a JS value
+        function parsePythonValue(s) {
+            s = String(s).trim();
+            // Strip surrounding single quotes (configfile wraps values in single quotes)
+            // Track if value was explicitly quoted (meaning it's a string literal)
+            let wasQuoted = false;
+            if (s.length >= 2 && s.startsWith("'") && s.endsWith("'")) {
+                s = s.slice(1, -1);
+                wasQuoted = true;
+            }
+            // Try JSON parse directly (handles "string", numbers, arrays, objects)
+            try { return JSON.parse(s); } catch(e) {}
+            // If the value was explicitly quoted, it's a string — don't try further parsing
+            if (wasQuoted) return s;
+            // Convert Python syntax to JSON
+            let jsonified = s
+                .replace(/\bTrue\b/g, 'true')
+                .replace(/\bFalse\b/g, 'false')
+                .replace(/\bNone\b/g, 'null')
+                .replace(/'/g, '"')
+                .replace(/,\s*([}\]])/g, '$1')          // trailing commas
+                .replace(/(\d)\.([,}\]\s])/g, '$1.0$2') // "0." -> "0.0"
+                .replace(/(\d)\.$/, '$1.0');             // "0." at end
+            try { return JSON.parse(jsonified); } catch(e) {}
+            // Try as a bare comma-separated list of numbers (Klipper interprets these as arrays)
+            if (s.includes(',')) {
+                const parts = s.split(',').map(p => p.trim());
+                // Only treat as array if ALL parts are numeric or Python literals
+                const allNumeric = parts.every(p => {
+                    if (p === 'True' || p === 'False' || p === 'None') return true;
+                    return !isNaN(Number(p)) && p !== '';
+                });
+                if (allNumeric) {
+                    return parts.map(p => {
+                        if (p === 'True') return true;
+                        if (p === 'False') return false;
+                        if (p === 'None') return null;
+                        return Number(p);
+                    });
+                }
+            }
+            // Try as a number
+            const num = Number(s);
+            if (!isNaN(num) && s !== '') return num;
+            // Return as plain string
+            return s;
+        }
+
+        // Deep equality comparison
+        function deepEqual(a, b) {
+            if (a === b) return true;
+            if (a === null || b === null) return false;
+            if (typeof a !== typeof b) {
+                // Handle numeric equivalence (0 === 0.0, etc)
+                if (typeof a === 'number' && typeof b === 'number') return a === b;
+                return false;
+            }
+            if (typeof a === 'number') return a === b;
+            if (typeof a === 'string') return a === b;
+            if (typeof a === 'boolean') return a === b;
+            if (Array.isArray(a) !== Array.isArray(b)) return false;
+            if (Array.isArray(a)) {
+                if (a.length !== b.length) return false;
+                for (let i = 0; i < a.length; i++) {
+                    if (!deepEqual(a[i], b[i])) return false;
+                }
+                return true;
+            }
+            // Both are objects
+            const keysA = Object.keys(a).sort();
+            const keysB = Object.keys(b).sort();
+            if (keysA.length !== keysB.length) return false;
+            for (let i = 0; i < keysA.length; i++) {
+                if (keysA[i] !== keysB[i]) return false;
+                if (!deepEqual(a[keysA[i]], b[keysB[i]])) return false;
+            }
+            return true;
+        }
+
+        function formatGcodeValue(val) {
+            try {
+                const parsed = JSON.parse(val);
+                if (typeof parsed === 'string') return "'" + JSON.stringify(parsed) + "'";
+                if (typeof parsed === 'object' && parsed !== null) return "'" + toPythonRepr(parsed) + "'";
+                if (parsed === null) return 'None';
+                if (parsed === true) return 'True';
+                if (parsed === false) return 'False';
+                return String(parsed);
+            } catch(e) {
+                // Not valid JSON — treat as raw string
+                return "'" + JSON.stringify(val) + "'";
+            }
+        }
+
+        // Format a native JS value for SET_GCODE_VARIABLE VALUE= parameter
+        // Klipper uses Python ast.literal_eval, and gcode parser splits on spaces
+        function formatValueForGcode(val) {
+            if (val === null) return 'None';
+            if (val === true) return 'True';
+            if (val === false) return 'False';
+            if (typeof val === 'number') return String(val);
+            if (typeof val === 'string') return "'" + JSON.stringify(val) + "'";
+            // Arrays and objects: serialize with Python syntax (True/False/None)
+            if (typeof val === 'object') return "'" + toPythonRepr(val) + "'";
+            return String(val);
+        }
+
+        // Convert a JS value to Python repr string (for ast.literal_eval)
+        function toPythonRepr(val) {
+            if (val === null) return 'None';
+            if (val === true) return 'True';
+            if (val === false) return 'False';
+            if (typeof val === 'number') return String(val);
+            if (typeof val === 'string') return JSON.stringify(val);
+            if (Array.isArray(val)) return '[' + val.map(toPythonRepr).join(', ') + ']';
+            if (typeof val === 'object') {
+                const entries = Object.entries(val).map(([k, v]) => JSON.stringify(k) + ': ' + toPythonRepr(v));
+                return '{' + entries.join(', ') + '}';
+            }
+            return String(val);
+        }
+
+        async function sendGcode(command) {
+            const resp = await fetch('/printer/gcode/script', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ script: command })
+            });
+            if (!resp.ok) {
+                const err = await resp.json().catch(() => ({}));
+                throw new Error(err.error?.message || `HTTP ${resp.status}`);
+            }
+            return resp.json();
+        }
+
+        async function saveValue(editInfo, newValue) {
+            let command;
+            if (editInfo.type === 'gcode_variable') {
+                const formattedVal = formatGcodeValue(newValue);
+                command = `SET_GCODE_VARIABLE MACRO=${editInfo.macro} VARIABLE=${editInfo.variable} VALUE=${formattedVal}`;
+            } else if (editInfo.type === 'save_variable') {
+                const formattedVal = formatGcodeValue(newValue);
+                command = `SAVE_VARIABLE VARIABLE=${editInfo.variable} VALUE=${formattedVal}`;
+            }
+            await sendGcode(command);
+        }
+
+        // --- Type detection & formatting ---
+        function detectType(val) {
+            if (val === null) return 'null';
+            if (typeof val === 'boolean') return 'bool';
+            if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'float';
+            if (typeof val === 'string') return 'string';
+            if (typeof val === 'object') return 'json';
+            return 'string';
+        }
+
+        function formatValue(val, type) {
+            if (type === 'null') return 'null';
+            if (type === 'json') return JSON.stringify(val);
+            return String(val);
+        }
+
+        function escapeHtml(s) {
+            return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function flatten(obj, prefix) {
+            const rows = [];
+            if (obj === null || typeof obj !== 'object') {
+                const type = detectType(obj);
+                rows.push({ path: prefix, type: type, value: formatValue(obj, type), rawValue: obj });
+                return rows;
+            }
+            const keys = Object.keys(obj);
+            if (keys.length === 0) {
+                rows.push({ path: prefix, type: 'json', value: Array.isArray(obj) ? '[]' : '{}', rawValue: obj });
+                return rows;
+            }
+            for (const key of keys) {
+                const val = obj[key];
+                const fullPath = prefix ? prefix + '.' + key : key;
+                if (val === null || typeof val !== 'object') {
+                    const type = detectType(val);
+                    rows.push({ path: fullPath, type: type, value: formatValue(val, type), rawValue: val });
+                } else if (prefix === 'save_variables' && key === 'variables') {
+                    // Expand save_variables.variables into individual rows for editing
+                    for (const [svKey, svVal] of Object.entries(val)) {
+                        const svPath = fullPath + '.' + svKey;
+                        if (svVal === null || typeof svVal !== 'object') {
+                            const type = detectType(svVal);
+                            rows.push({ path: svPath, type: type, value: formatValue(svVal, type), rawValue: svVal });
+                        } else {
+                            rows.push({ path: svPath, type: 'json', value: JSON.stringify(svVal), rawValue: svVal });
+                        }
+                    }
+                } else {
+                    rows.push({ path: fullPath, type: 'json', value: JSON.stringify(val), rawValue: val });
+                }
+            }
+            return rows;
+        }
+
+        // --- Inline editing ---
+        function cancelActiveEdit() {
+            if (activeEditCell) {
+                const { td, row } = activeEditCell;
+                activeEditCell = null;
+                renderValueCell(td, row);
+            }
+        }
+
+        function startInlineEdit(td, row) {
+            const editInfo = getEditInfo(row);
+            if (!editInfo) return;
+
+            // Cancel any other active edit
+            cancelActiveEdit();
+            activeEditCell = { td, row };
+
+            const currentVal = row.value;
+            td.innerHTML = '';
+            const wrap = document.createElement('div');
+            wrap.className = 'inline-edit';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = currentVal;
+            const saveBtn = document.createElement('button');
+            saveBtn.textContent = 'Save';
+            const cancelBtn = document.createElement('button');
+            cancelBtn.textContent = 'Cancel';
+            cancelBtn.className = 'secondary';
+
+            wrap.appendChild(input);
+            wrap.appendChild(saveBtn);
+            wrap.appendChild(cancelBtn);
+            td.appendChild(wrap);
+            input.focus();
+            input.select();
+
+            cancelBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                activeEditCell = null;
+                renderValueCell(td, row);
+            });
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { e.stopPropagation(); activeEditCell = null; renderValueCell(td, row); }
+                if (e.key === 'Enter') doSave();
+            });
+            saveBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                doSave();
+            });
+
+            async function doSave() {
+                try {
+                    await saveValue(editInfo, input.value);
+                    row.value = input.value;
+                    activeEditCell = null;
+                    showToast('Saved successfully', 'success');
+                    renderValueCell(td, row);
+                    setTimeout(fetchVariables, 500);
+                } catch (err) {
+                    showToast('Error: ' + err.message, 'error');
+                }
+            }
+        }
+
+        function renderValueCell(td, row) {
+            const editInfo = getEditInfo(row);
+            const isEditable = !!editInfo;
+            const isTruncated = row.value.length > TRUNCATE_LEN;
+
+            td.className = 'col-value type-' + row.type + (isEditable ? ' editable' : '');
+            td.innerHTML = '';
+
+            const valSpan = document.createElement('span');
+            if (isTruncated) {
+                valSpan.textContent = row.value.substring(0, TRUNCATE_LEN) + '...';
+                valSpan.className = 'truncated';
+            } else {
+                valSpan.textContent = row.value;
+            }
+            td.appendChild(valSpan);
+
+            if (isEditable && !isTruncated) {
+                const indicator = document.createElement('span');
+                indicator.className = 'edit-indicator';
+                indicator.textContent = '✎';
+                td.appendChild(indicator);
+            }
+
+            if (isTruncated) {
+                const expandBtn = document.createElement('button');
+                expandBtn.className = 'expand-btn';
+                expandBtn.textContent = 'expand';
+                expandBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openModal(row);
+                });
+                td.appendChild(expandBtn);
+            }
+
+            if (isEditable && !isTruncated) {
+                td.addEventListener('click', function handler(e) {
+                    if (e.target.tagName === 'BUTTON') return;
+                    td.removeEventListener('click', handler);
+                    startInlineEdit(td, row);
+                });
+            } else if (isEditable && isTruncated) {
+                valSpan.addEventListener('click', () => openModal(row));
+            }
+        }
+
+        function renderActionsCell(td, row) {
+            td.className = 'col-actions';
+            td.innerHTML = '';
+
+            if (hasNonDefaultValue(row)) {
+                const resetBtn = document.createElement('button');
+                resetBtn.className = 'reset-btn';
+                resetBtn.textContent = '↺ Reset';
+                resetBtn.title = 'Reset to default value';
+                resetBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showResetConfirm(row);
+                });
+                td.appendChild(resetBtn);
+            }
+        }
+
+        // --- Reset confirmation ---
+        function showResetConfirm(row) {
+            currentResetRow = row;
+            const defaultVal = getDefaultValue(row);
+            confirmPath.textContent = row.path;
+            confirmCurrent.textContent = row.value;
+            confirmDefault.textContent = String(defaultVal);
+            confirmOverlay.classList.add('visible');
+        }
+
+        function closeResetConfirm() {
+            confirmOverlay.classList.remove('visible');
+            currentResetRow = null;
+        }
+
+        confirmCancel.addEventListener('click', closeResetConfirm);
+        confirmOverlay.addEventListener('click', (e) => {
+            if (e.target === confirmOverlay) closeResetConfirm();
+        });
+
+        confirmReset.addEventListener('click', async () => {
+            if (!currentResetRow) return;
+            const row = currentResetRow;
+            const editInfo = getEditInfo(row);
+            const defaultVal = getDefaultValue(row);
+            if (!editInfo || defaultVal === undefined) return;
+
+            try {
+                // Reset to default: parse the config default to get the actual value,
+                // then format it properly for SET_GCODE_VARIABLE
+                let command;
+                if (editInfo.type === 'gcode_variable') {
+                    const parsedDefault = parsePythonValue(String(defaultVal));
+                    const formattedVal = formatValueForGcode(parsedDefault);
+                    command = `SET_GCODE_VARIABLE MACRO=${editInfo.macro} VARIABLE=${editInfo.variable} VALUE=${formattedVal}`;
+                }
+                await sendGcode(command);
+                showToast('Reset to default successfully', 'success');
+                closeResetConfirm();
+                // Refresh immediately
+                await fetchVariables();
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        });
+
+        // --- Modal ---
+        function openModal(row) {
+            const editInfo = getEditInfo(row);
+            currentModalRow = row;
+            modalTitle.textContent = row.path;
+
+            let displayVal = row.value;
+            if (row.type === 'json') {
+                try { displayVal = JSON.stringify(JSON.parse(row.value), null, 2); } catch(e) {}
+            }
+
+            modalTextarea.value = displayVal;
+            modalTextarea.readOnly = !editInfo;
+            modalSave.style.display = editInfo ? 'inline-block' : 'none';
+            modalOverlay.classList.add('visible');
+            modalTextarea.focus();
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('visible');
+            currentModalRow = null;
+        }
+
+        modalClose.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (confirmOverlay.classList.contains('visible')) closeResetConfirm();
+                else if (modalOverlay.classList.contains('visible')) closeModal();
+            }
+        });
+
+        modalSave.addEventListener('click', async () => {
+            if (!currentModalRow) return;
+            const editInfo = getEditInfo(currentModalRow);
+            if (!editInfo) return;
+
+            let newValue = modalTextarea.value;
+            if (currentModalRow.type === 'json') {
+                try { newValue = JSON.stringify(JSON.parse(newValue)); } catch(e) {}
+            }
+
+            try {
+                await saveValue(editInfo, newValue);
+                currentModalRow.value = newValue;
+                showToast('Saved successfully', 'success');
+                closeModal();
+                setTimeout(fetchVariables, 500);
+            } catch (err) {
+                showToast('Error: ' + err.message, 'error');
+            }
+        });
+
+        // --- Render ---
+        // --- Column width locking ---
+        const colEls = {
+            path: document.getElementById('col-path'),
+            type: document.getElementById('col-type'),
+            value: document.getElementById('col-value'),
+            actions: document.getElementById('col-actions')
+        };
+
+        function lockColumnWidths() {
+            const ths = document.querySelectorAll('thead th');
+            if (ths.length < 4) return;
+            colEls.path.style.width = ths[0].offsetWidth + 'px';
+            colEls.type.style.width = ths[1].offsetWidth + 'px';
+            colEls.value.style.width = ths[2].offsetWidth + 'px';
+            colEls.actions.style.width = ths[3].offsetWidth + 'px';
+        }
+
+        function unlockColumnWidths() {
+            colEls.path.style.width = '';
+            colEls.type.style.width = '';
+            colEls.value.style.width = '';
+            colEls.actions.style.width = '';
+        }
+
+        function render() {
+            const lowerFilter = (searchEl.value || '').toLowerCase();
+            tbodyEl.innerHTML = '';
+            let shown = 0;
+            let total = allRows.length;
+            for (const row of allRows) {
+                if (shouldHide(row)) continue;
+                if (lowerFilter && !row.path.toLowerCase().includes(lowerFilter)) continue;
+                shown++;
+                const tr = document.createElement('tr');
+
+                const tdPath = document.createElement('td');
+                tdPath.className = 'col-path';
+                tdPath.textContent = row.path;
+
+                const tdType = document.createElement('td');
+                tdType.className = 'col-type';
+                tdType.textContent = row.type;
+
+                const tdValue = document.createElement('td');
+                renderValueCell(tdValue, row);
+
+                const tdActions = document.createElement('td');
+                renderActionsCell(tdActions, row);
+
+                tr.appendChild(tdPath);
+                tr.appendChild(tdType);
+                tr.appendChild(tdValue);
+                tr.appendChild(tdActions);
+                tbodyEl.appendChild(tr);
+            }
+            statusEl.textContent = shown === total
+                ? `${total} variables`
+                : `${shown} of ${total} variables (filtered)`;
+        }
+
+        // --- Fetch ---
+        async function fetchVariables() {
+            statusEl.textContent = 'Loading...';
+            try {
+                const listResp = await fetch('/printer/objects/list');
+                const listData = await listResp.json();
+                const objects = listData.result.objects;
+
+                const queryObjects = {};
+                for (const obj of objects) {
+                    queryObjects[obj] = null;
+                }
+
+                const queryResp = await fetch('/printer/objects/query', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ objects: queryObjects })
+                });
+                const queryData = await queryResp.json();
+                const status = queryData.result.status || {};
+
+                // Extract configfile.config for default values
+                if (status.configfile && status.configfile.config) {
+                    configData = status.configfile.config;
+                }
+
+                allRows = [];
+                const objNames = Object.keys(status).sort();
+                for (const name of objNames) {
+                    const objData = status[name];
+                    const rows = flatten(objData, name);
+                    allRows.push(...rows);
+                }
+
+                unlockColumnWidths();
+                render();
+                lockColumnWidths();
+            } catch (err) {
+                statusEl.textContent = `Error: ${err.message}`;
+                tbodyEl.innerHTML = `<tr><td colspan="4" style="color:#f44;">Failed to fetch printer objects. Is Klipper running?</td></tr>`;
+            }
+        }
+
+        // --- Event listeners ---
+        searchEl.addEventListener('input', render);
+        refreshBtn.addEventListener('click', fetchVariables);
+        document.getElementById('reset-filters').addEventListener('click', () => {
+            searchEl.value = '';
+            filters.hidden.checked = true;
+            filters.macros.checked = true;
+            filters.leds.checked = true;
+            filters.mmu.checked = true;
+            filters.sensors.checked = true;
+            filters.bedmesh.checked = true;
+            filters.configfile.checked = true;
+            filters.editableOnly.checked = true;
+            saveFilterState();
+            render();
+        });
+        for (const el of Object.values(filters)) {
+            el.addEventListener('change', () => { saveFilterState(); render(); });
+        }
+
+        // --- Init ---
+        loadFilterState();
+        fetchVariables();
+    </script>
+</body>
+</html>
