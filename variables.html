@@ -181,9 +181,11 @@
             display: flex;
             gap: 6px;
             align-items: center;
+            flex-wrap: wrap;
         }
         .inline-edit input {
             flex: 1;
+            min-width: 0;
             padding: 2px 6px;
             border: 1px solid #2196F3;
             border-radius: 3px;
@@ -195,10 +197,12 @@
             box-sizing: border-box;
         }
         .inline-edit button {
+            flex: 0 0 auto;
             padding: 2px 8px;
             font-size: 0.8rem;
             height: 24px;
             box-sizing: border-box;
+            white-space: nowrap;
         }
         .inline-edit input:focus { outline: none; }
         /* Modal */
@@ -415,6 +419,7 @@
             <label><input type="checkbox" id="filter-bedmesh" checked> Show bed_mesh profiles</label>
             <label><input type="checkbox" id="filter-configfile" checked> Show configfile</label>
             <label><input type="checkbox" id="filter-editable-only" checked> Editable only</label>
+            <label><input type="checkbox" id="filter-non-default-only"> Changed from default</label>
         </div>
     </div>
     <div class="table-wrap">
@@ -507,6 +512,7 @@
             bedmesh:      document.getElementById('filter-bedmesh'),
             configfile:   document.getElementById('filter-configfile'),
             editableOnly: document.getElementById('filter-editable-only'),
+            nonDefaultOnly: document.getElementById('filter-non-default-only'),
         };
 
         const STORAGE_KEY = 'mainsail-variables-filters';
@@ -586,6 +592,7 @@
 
         function shouldHide(row) {
             if (filters.editableOnly.checked && !getEditInfo(row)) return true;
+            if (filters.nonDefaultOnly.checked && !hasNonDefaultValue(row)) return true;
             if (!filters.hidden.checked && isHiddenObject(row.path)) return true;
             if (!filters.macros.checked && isGcodeMacro(row.path)) return true;
             if (!filters.leds.checked && isLedEffect(row.path)) return true;
@@ -1186,6 +1193,7 @@
             filters.bedmesh.checked = true;
             filters.configfile.checked = true;
             filters.editableOnly.checked = true;
+            filters.nonDefaultOnly.checked = false;
             saveFilterState();
             render();
         });

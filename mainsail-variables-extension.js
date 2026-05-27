@@ -9,11 +9,29 @@
     const ITEM_ID = 'mainsail-variables-nav-item';
     const IFRAME_ID = 'mainsail-variables-iframe';
     const STYLE_ID = 'mainsail-variables-style';
+    const ROUTE_PATH = '/variables';
     const TARGET_URL = '/variables.html';
     const SVG_ICON = `<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" width="24" height="24" class="v-icon__svg" viewBox="0 0 24 24"><path d="M938.607 859.592v-78.116c0-58.221 18.92-86.847 71.807-96.065 34.45-6.308 49.974-30.568 49.974-70.838 0-42.695-16.495-64.044-49.974-69.866-52.398-9.704-71.807-37.844-71.807-96.066v-77.63c0-126.632-61.133-180.973-188.252-180.973-14.07 0-26.685 1.455-36.389 4.851-27.655 8.249-39.784 27.17-39.784 49.004 0 24.745 11.159 39.785 33.962 46.093 5.337 1.455 11.16 2.425 17.467 3.396 55.796 5.822 77.63 29.111 77.63 94.126v98.977c0 69.867 44.636 111.592 127.117 120.81v15.527c-82.48 8.733-127.117 50.459-127.117 120.81v99.463c0 64.53-21.834 88.303-77.63 94.126-5.822.485-11.645 1.455-16.981 2.915-23.29 6.306-34.448 21.341-34.448 46.092 0 23.282 13.585 42.69 43.666 50.456 9.218 2.423 20.377 3.883 32.507 3.883 127.119 0 188.252-54.339 188.252-180.975m-625.286 0c0 126.636 60.648 180.975 187.766 180.975 12.615 0 23.29-1.46 32.507-3.883 30.567-7.766 44.152-27.174 44.152-50.456 0-24.75-11.644-39.786-34.933-46.092-4.852-1.46-10.674-2.43-16.982-2.915-55.796-5.823-77.629-29.596-77.629-94.126v-99.463c0-70.351-44.637-112.077-127.118-120.81v-15.526c82.481-9.219 127.118-50.944 127.118-120.811v-98.977c0-65.015 21.833-88.304 77.63-94.126 6.307-.97 12.13-1.94 17.466-3.396 23.29-6.308 34.448-21.348 34.448-46.093 0-21.833-12.614-40.755-39.785-49.004-10.189-3.396-22.319-4.851-36.874-4.851-127.118 0-187.766 54.34-187.766 180.973v77.63c0 58.222-19.893 86.362-72.292 96.066-33.478 5.822-49.49 27.17-49.49 69.866 0 40.27 15.526 64.53 49.49 70.838 53.37 9.218 72.292 37.844 72.292 96.065zM258.59-168.943C16.864-166.59-178.98 30.344-176.592 268.659l7.101 708.842c2.388 238.316 202.138 431.396 443.863 429.042l718.981-7.001c241.727-2.354 437.572-199.286 435.185-437.602l-7.102-708.842c-2.387-238.315-202.14-431.396-443.866-429.043Zm1.58 157.805 718.982-7.001c155.093-1.51 280.69 119.892 282.222 272.795l7.101 708.842c1.532 152.905-121.609 276.728-276.702 278.238l-718.98 7.001c-155.091 1.51-280.688-119.89-282.22-272.795L-16.529 267.1C-18.061 114.197 105.079-9.628 260.17-11.138" style="fill-rule:nonzero;stroke-width:.84417" transform="rotate(.566 -328.13 368.697)scale(.01387 .01407)"/></svg>`;
 
     let isActive = false;
     let mainContent = null;
+
+    function normalizePathname(pathname) {
+        if (!pathname) return '/';
+        return pathname.length > 1 && pathname.endsWith('/')
+            ? pathname.slice(0, -1)
+            : pathname;
+    }
+
+    function isVariablesRoute(pathname) {
+        return normalizePathname(pathname || window.location.pathname) === ROUTE_PATH;
+    }
+
+    function updateHistoryForVariables(replace) {
+        if (isVariablesRoute()) return;
+        const method = replace ? 'replaceState' : 'pushState';
+        window.history[method](null, '', ROUTE_PATH);
+    }
 
     // Inject a <style> element to override the blue bar when Variables is active
     // and handle theme-aware coloring for our nav item
@@ -42,12 +60,17 @@
         return document.querySelector('.v-main');
     }
 
-    function showVariables() {
+    function showVariables(options) {
+        const opts = options || {};
         mainContent = getMainContent();
         if (!mainContent) return;
 
         isActive = true;
         document.body.classList.add('mainsail-variables-active');
+
+        if (opts.updateHistory !== false) {
+            updateHistoryForVariables(!!opts.replaceHistory);
+        }
 
         for (const child of mainContent.children) {
             if (child.id !== IFRAME_ID) {
@@ -90,6 +113,19 @@
         }
 
         updateActiveState();
+    }
+
+    function syncRouteState(options) {
+        if (isVariablesRoute()) {
+            showVariables({
+                updateHistory: false,
+                replaceHistory: options && options.replaceHistory
+            });
+            return;
+        }
+        if (isActive) {
+            hideVariables();
+        }
     }
 
     function updateActiveState() {
@@ -183,9 +219,9 @@
         const ourItem = scrollContainer.querySelector('#' + ITEM_ID);
         if (ourItem) return;
 
-        // If we're re-injecting (element was lost due to reconnect),
-        // reset active state since mainsail will have navigated to Dashboard
-        if (isActive) {
+        // If we're re-injecting after reconnect, keep Variables active only
+        // when the browser is still on /variables.
+        if (isActive && !isVariablesRoute()) {
             hideVariables();
         }
 
@@ -205,8 +241,10 @@
         // Append after the v-list, inside the scroll container
         scrollContainer.appendChild(item);
 
-        if (isActive) {
-            item.classList.add('v-list-item--active');
+        updateActiveState();
+
+        if (isVariablesRoute()) {
+            showVariables({ updateHistory: false, replaceHistory: true });
         }
 
         // Listen for clicks on nav items inside the v-list to deactivate us
@@ -223,6 +261,12 @@
     function startWatching() {
         ensureStyle();
         ensureInjected();
+
+        syncRouteState({ replaceHistory: true });
+
+        window.addEventListener('popstate', function() {
+            syncRouteState();
+        });
 
         let pending = false;
         const observer = new MutationObserver(function() {

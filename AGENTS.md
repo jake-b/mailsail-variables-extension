@@ -10,7 +10,7 @@ Mainsail is a **pre-built static Vue SPA** served by nginx. It has no plugin/ext
 
 1. **nginx `sub_filter`** — Injects a `<script>` tag into Mainsail's `index.html` at serve time
 2. **DOM injection** — The script uses a MutationObserver to detect Mainsail's Vuetify navigation drawer rendering, then appends a "Variables" nav item
-3. **iframe embedding** — Clicking the nav item hides Mainsail's main content and shows an iframe containing the variables page, preserving the sidebar/topbar shell
+3. **history-aware iframe embedding** — Clicking the nav item updates the browser URL to `/variables`, hides Mainsail's main content, and shows an iframe containing the variables page, preserving the sidebar/topbar shell
 4. **Moonraker API** — The variables page queries Klipper's printer objects via Moonraker's REST API
 
 ## File Structure
@@ -40,6 +40,14 @@ Mainsail is a **pre-built static Vue SPA** served by nginx. It has no plugin/ext
 - Reloads nginx
 
 The install script is idempotent — running it multiple times is safe. It checks symlink targets and skips if already correct.
+
+## Routing Behavior
+
+- Mainsail's existing nginx `try_files $uri $uri/ /index.html;` fallback already routes `/variables` to the main SPA shell, so no custom nginx location is required for this extension route.
+- The injected script treats `/variables` as the extension route and keeps the iframe source at `/variables.html`.
+- Clicking the injected Variables item uses the History API to push `/variables` into the browser bar.
+- Opening `/variables` directly loads the normal Mainsail shell, then the injected script detects the pathname and auto-selects Variables.
+- A `popstate` listener keeps browser back/forward navigation in sync with showing or hiding the iframe view.
 
 ## Key Technical Details
 
@@ -101,10 +109,12 @@ For reset-to-default: the config default is first parsed with `parsePythonValue(
 - Uses a `MutationObserver` on `document.body` (subtree, childList) to detect when the nav drawer is re-created (e.g., after reconnect). Throttled via `requestAnimationFrame` and short-circuits if the element still exists.
 - Clones classes from a non-active `.v-list-item` to match Vuetify styling
 - Click handler hides Mainsail's `.v-main` children and shows an iframe
+- Click handler also updates browser history to `/variables`
 - Listens for clicks on other nav items (inside the `.v-list`) to hide the iframe and restore content
 - Active state management: adds/removes `v-list-item--active` class appropriately
+- On initial load and browser `popstate`, the script checks `window.location.pathname` and shows/hides Variables accordingly
 - Blue bar override: Mainsail uses `border-right: 4px solid` on `.active-nav-item` (Vue Router-driven, scoped). Since we can't remove Vue Router's active state, a `<style>` element with `body.mainsail-variables-active .active-nav-item { border-right-color: transparent }` hides it when Variables is selected. Our item gets its own `border-right` via `#mainsail-variables-nav-item.v-list-item--active`.
-- On reconnect (element re-injection), `isActive` is reset to `false` and `hideVariables()` is called, since mainsail navigates back to Dashboard.
+- On reconnect (element re-injection), the script re-checks the current pathname and only resets Variables if the browser is no longer on `/variables`.
 
 **Why outside the v-list**: Mainsail's nav items are rendered via Vue's `v-for` over a reactive `visibleNaviPoints` computed property. Vue 2's patch algorithm compares vnodes to DOM children and removes any "extra" DOM nodes it doesn't recognize. Placing our element as a sibling of the `.v-list` (inside the scroll container) means Vue never touches it during normal re-renders. The MutationObserver handles the case where the entire drawer component is destroyed and recreated (full reconnect).
 

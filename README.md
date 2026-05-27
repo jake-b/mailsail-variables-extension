@@ -29,6 +29,7 @@ UNDER NO CIRCUMSTANCES SHALL THE AUTHOR OR THE AUTHOR'S ASSOCIATES BE LIABLE TO 
 - **Expand long values** — Modal viewer/editor for large JSON objects or long strings
 - **Persistent preferences** — Filter state saved to localStorage across sessions
 - **Seamless integration** — Appears as a native sidebar item; mainsail's topbar and navigation remain fully functional
+- **Clean URL** — Selecting Variables updates the browser URL to `/variables`, and opening `/variables` directly restores the Variables view
 
 ## Requirements
 
@@ -85,8 +86,9 @@ Mainsail is a pre-built Vue SPA with no plugin system. This extension uses nginx
 
 1. Waits for Mainsail's Vuetify sidebar to render (via MutationObserver)
 2. Injects a "Variables" navigation item matching the existing sidebar style
-3. When clicked, hides Mainsail's main content area and displays the variables page in an iframe
-4. Clicking any other sidebar item restores the original content
+3. When clicked, updates the URL to `/variables`, hides Mainsail's main content area, and displays the variables page in an iframe
+4. Opening `/variables` directly loads the normal Mainsail shell and auto-selects Variables
+5. Clicking any other sidebar item restores the original content
 
 The variables page (`variables.html`) queries Moonraker's API to fetch all printer objects and displays them in a flat table with columns for path, type, and value.
 
